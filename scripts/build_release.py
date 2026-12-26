@@ -34,8 +34,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "nemo-relay-spraay"
-# Relay does not support Python workers on native Windows ARM64, so no asset is built for it.
-PLATFORMS = ("linux-x86_64", "linux-arm64", "linux-musl-x86_64", "linux-musl-arm64", "macos-arm64", "windows-x86_64")
+# Only the platforms the CI workflow installs and runs on. Relay also names linux-musl-x86_64 and
+# linux-musl-arm64, which are not built until CI covers them. Relay does not support Python workers
+# on native Windows ARM64, so no asset is built for it.
+PLATFORMS = ("linux-x86_64", "linux-arm64", "macos-arm64", "windows-x86_64")
 
 
 def run(args: list[str], **kwargs: object) -> str:
@@ -117,7 +119,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--commit", default="HEAD", help="commit to package (default: HEAD)")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "release", help="output directory")
-    parser.add_argument("--platform", action="append", dest="platforms", help="repeatable; default: all six")
+    parser.add_argument("--platform", action="append", dest="platforms", help="repeatable; default: all four")
     parser.add_argument("--cli", default=shutil.which("nemo-relay"), help="path to a Relay 1.x nemo-relay CLI")
     args = parser.parse_args()
     cli = shutil.which(args.cli) if args.cli else None

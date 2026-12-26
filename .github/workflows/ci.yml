@@ -63,7 +63,15 @@ jobs:
           XDG_CONFIG_HOME: ${{ runner.temp }}/nr
           NEMO_RELAY_PYTHON: ${{ steps.python.outputs.python-path }}
         run: |
-          mkdir -p "$XDG_CONFIG_HOME"
+          mkdir -p "$XDG_CONFIG_HOME/nemo-relay"
+          # Once the worker is signed (integrity.signature in the manifest), Relay refuses to install
+          # it, even with an approved digest, unless host policy trusts the signing key.
+          # keys/release-ed25519.pub holds that public key; a signed manifest without it fails here.
+          if uv run --locked python -c "import sys, tomllib; sys.exit(0 if tomllib.load(open('relay-plugin.toml', 'rb'))['integrity'].get('signature') else 1)"; then
+            key="$(tr -d '\r\n' < keys/release-ed25519.pub)"
+            printf '[plugins.policy.overrides."plagtech.spraay_batch"]\ntrusted_public_keys = ["%s"]\n' "$key" > "$XDG_CONFIG_HOME/nemo-relay/plugins.toml"
+            echo "worker is signed; trusting keys/release-ed25519.pub"
+          fi
           archive="$(ls dist/release/nemo-relay-spraay-*-${{ matrix.platform }}.* | grep -v -E '\.(sha256|json)$')"
           digest="$(uv run --locked nemo-relay plugins install "file:$archive" --user --print-sha256)"
           echo "archive $archive $digest"
@@ -72,9 +80,13 @@ jobs:
           uv run --locked nemo-relay plugins validate plagtech.spraay_batch
           uv run --locked nemo-relay plugins validate --json plagtech.spraay_batch > validate.json
           uv run --locked python -c "
-          import json
+          import json, tomllib
           data = json.load(open('validate.json'))['data']
-          states = {k: data[k] for k in ('integrity_state', 'environment_state', 'policy_state')}
+          keys = ['integrity_state', 'environment_state', 'policy_state']
+          # A signed worker must also pass signature verification against the trusted key.
+          if tomllib.load(open('relay-plugin.toml', 'rb'))['integrity'].get('signature'):
+              keys.append('authenticity_state')
+          states = {k: data[k] for k in keys}
           print(states)
           assert data['valid'] is True and set(states.values()) == {'valid'}, data
           "

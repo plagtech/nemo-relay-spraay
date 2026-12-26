@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Runs the test suite, then installs the release archive for this runner's platform into a
+# throwaway Relay 1.x configuration, the way a user would, and starts the worker. No secrets,
+# no network calls to the Spraay gateway, and nothing is published.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-install:
+    name: ${{ matrix.platform }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            platform: linux-x86_64
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+          - os: macos-latest
+            platform: macos-arm64
+          - os: windows-latest
+            platform: windows-x86_64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Install dependencies
+        run: uv sync --locked --all-groups --python "${{ steps.python.outputs.python-path }}"
+
+      - name: Lint
+        run: |
+          uv run --locked ruff check .
+          uv run --locked ruff format --check .
+
+      - name: Test suite
+        run: uv run --locked pytest -q -rs
+
+      - name: Build the release archive for this platform
+        run: uv run --locked python scripts/build_release.py --platform "${{ matrix.platform }}" --out dist/release
+
+      - name: Install, enable and validate the archive with the Relay CLI
+        env:
+          # A throwaway Relay configuration; Relay builds the worker's environment from this Python.
+          XDG_CONFIG_HOME: ${{ runner.temp }}/nr
+          NEMO_RELAY_PYTHON: ${{ steps.python.outputs.python-path }}
+        run: |
+          mkdir -p "$XDG_CONFIG_HOME"
+          archive="$(ls dist/release/nemo-relay-spraay-*-${{ matrix.platform }}.* | grep -v -E '\.(sha256|json)$')"
+          digest="$(uv run --locked nemo-relay plugins install "file:$archive" --user --print-sha256)"
+          echo "archive $archive $digest"
+          uv run --locked nemo-relay plugins install "file:$archive" --user --no-enable --approve-sha256 "$digest"
+          uv run --locked nemo-relay plugins enable plagtech.spraay_batch
+          uv run --locked nemo-relay plugins validate plagtech.spraay_batch
+          uv run --locked nemo-relay plugins validate --json plagtech.spraay_batch > validate.json
+          uv run --locked python -c "
+          import json
+          data = json.load(open('validate.json'))['data']
+          states = {k: data[k] for k in ('integrity_state', 'environment_state', 'policy_state')}
+          print(states)
+          assert data['valid'] is True and set(states.values()) == {'valid'}, data
+          "
+
+      - name: Start the installed worker through the Relay host
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/nr
+        run: uv run --locked python scripts/smoke_installed.py

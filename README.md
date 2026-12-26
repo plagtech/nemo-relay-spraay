@@ -131,7 +131,11 @@ Set under `[plugins.dynamic.config]` in `plugins.toml`.
 | `redact_recipients` | `true` | Remove addresses and calldata from emitted events. |
 | `priority` | `10` | Middleware priority. |
 | `max_access_fee_raw` | `20000` | Largest access fee, in raw units, offered to the callback. |
-| `gateway_url` | `https://gateway.spraay.app` | Gateway base URL. `SPRAAY_GATEWAY_URL` is the fallback. |
+| `gateway_url` | `https://gateway.spraay.app` | Gateway base URL. When unset, the worker uses `SPRAAY_GATEWAY_URL` if set, else the default. |
+
+Relay passes no host environment variables to a worker unless its manifest names them. This
+manifest sets `forward_env = ["SPRAAY_GATEWAY_URL"]` and names nothing else, so that is the only
+host variable the worker can read. Restart or reactivate the plugin after changing it.
 
 ## Development
 

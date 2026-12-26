@@ -4,13 +4,19 @@
 The callback and its key belong to the application, not the plugin. The worker only
 hands the callback a challenge and attaches the headers it returns.
 
-Setup, from the repository root:
+Setup, from the repository root, with Relay 1.x. Relay installs a Python worker from an
+archive and builds its isolated environment; an unsigned build needs its archive digest
+approved:
 
     uv sync --group example
-    uv run nemo-relay plugins add ./relay-plugin.toml
+    uv run python scripts/build_release.py --platform <your-platform>
+    uv run nemo-relay plugins install "file:dist/release/<archive>" --user --print-sha256
+    uv run nemo-relay plugins install "file:dist/release/<archive>" --user --no-enable --approve-sha256 <digest>
     uv run nemo-relay plugins enable plagtech.spraay_batch
 
-Relay refuses unsigned plugins by default, so see the README for the attestation setting.
+``<your-platform>`` is one of the names in scripts/build_release.py, for example
+``windows-x86_64``. Relay builds the worker's environment with ``python`` from PATH, or the
+interpreter named by ``NEMO_RELAY_PYTHON``. See the README for details.
 
 By default this declines the challenge and spends nothing, and it needs no wallet:
 

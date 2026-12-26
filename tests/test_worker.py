@@ -156,7 +156,16 @@ class TestManifest:
         assert manifest["integrity"]["sha256"] == f"sha256:{actual}"
 
     def test_declares_the_published_worker_protocol(self) -> None:
-        assert self.manifest()["compat"] == {"relay": ">=0.11.0,<1.0", "worker_protocol": "grpc-v1"}
+        assert self.manifest()["compat"] == {"relay": ">=1.0.0,<2.0", "worker_protocol": "nvidia.nemo.relay.worker.v1"}
+
+    def test_manifest_protocol_matches_the_installed_sdk(self) -> None:
+        from nemo_relay_plugin import _protocol
+
+        assert self.manifest()["compat"]["worker_protocol"] == _protocol.PACKAGE
+        assert _protocol.VERSION == "1.0.0"
+
+    def test_forwards_only_the_gateway_url_variable(self) -> None:
+        assert self.manifest()["load"]["forward_env"] == ["SPRAAY_GATEWAY_URL"]
 
     def test_identity_matches_the_plugin(self) -> None:
         manifest = self.manifest()

@@ -13,8 +13,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Plagtech", email = "mngoswp@gmail.com" }]
 dependencies = [
-  # The manifest declares the grpc-v1 protocol, which published 0.x releases speak.
-  "nemo-relay-plugin>=0.11.1,<1.0",
+  "nemo-relay-plugin>=1.0.1,<2.0",
   "httpx>=0.27",
 ]
 
@@ -28,7 +27,7 @@ test = [
 
 # Only for examples/x402_callback.py. The plugin never imports these and never holds a key.
 example = [
-  "nemo-relay[cli]>=0.11.1,<1.0",
+  "nemo-relay[cli]>=1.0.1,<2.0",
   "x402[evm]>=2.27",
 ]
 

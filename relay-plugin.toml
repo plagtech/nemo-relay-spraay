@@ -7,8 +7,8 @@ id = "plagtech.spraay_batch"
 kind = "worker"
 
 [compat]
-relay = ">=0.11.0,<1.0"
-worker_protocol = "grpc-v1"
+relay = ">=1.0.0,<2.0"
+worker_protocol = "nvidia.nemo.relay.worker.v1"
 
 [defaults]
 enabled = false
@@ -29,3 +29,4 @@ sha256 = "sha256:44140c6c474b39588f9a3dc8249af59970aa0753716e993f6f0c75f65b224ad
 [load]
 runtime = "python"
 entrypoint = "nemo_relay_spraay.worker:main"
+forward_env = ["SPRAAY_GATEWAY_URL"]

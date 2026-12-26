@@ -5,7 +5,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import shutil
+import subprocess
+import sys
 import tomllib
 from copy import deepcopy
 from decimal import Decimal
@@ -16,7 +20,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
-from nemo_relay_plugin import PluginContext, PluginRuntime, ToolExecutionContext, ToolExecutionResult
+from nemo_relay_plugin import (
+    PluginContext,
+    PluginRuntime,
+    ToolExecutionContext,
+    ToolExecutionResult,
+    WorkerSdkError,
+)
+from nemo_relay_plugin._api import _DownstreamError, _sdk_error_to_worker
 
 from nemo_relay_spraay import worker
 from nemo_relay_spraay.worker import (
@@ -619,3 +630,187 @@ class TestEvents:
 
         assert implementation.built_batches == []
         context.runtime.emit_mark.assert_not_awaited()
+
+
+# Relay 1.0 worker contract
+
+
+# The four context shapes the Relay 1.0 migration guide asks every tool execution intercept to handle.
+EXECUTION_CONTEXTS = [
+    pytest.param(None, id="omitted"),
+    pytest.param({}, id="empty-envelope"),
+    pytest.param({"data": {}}, id="empty-data"),
+    pytest.param({"data": {"app": "demo", "nested": {"n": 1}}}, id="populated"),
+]
+
+
+class TestExecutionContext:
+    @pytest.mark.parametrize("execution_context", EXECUTION_CONTEXTS)
+    async def test_batch_is_built_whatever_the_context(self, fake: FakeGateway, execution_context: Any) -> None:
+        _implementation, context = registered()
+        execute = callback(context, "register_tool_execution_intercept")
+        call = ToolExecutionContext(tool_name=TOOL_NAME, args=converted_args(), execution_context=execution_context)
+
+        outcome = await execute(call, paying_next())
+
+        assert outcome.result["status"] == "unsigned"
+        assert len(fake.execute_calls()) == 2
+
+    @pytest.mark.parametrize("execution_context", EXECUTION_CONTEXTS)
+    async def test_other_tools_pass_through_whatever_the_context(
+        self, fake: FakeGateway, execution_context: Any
+    ) -> None:
+        _implementation, context = registered()
+        next_call = MagicMock()
+        next_call.call = AsyncMock(return_value=ToolExecutionResult({"ran": True}))
+        execute = callback(context, "register_tool_execution_intercept")
+        call = ToolExecutionContext(tool_name="other", args={"a": 1}, execution_context=execution_context)
+
+        outcome = await execute(call, next_call)
+
+        assert outcome.result == {"ran": True}
+        next_call.call.assert_awaited_once_with({"a": 1})
+        assert fake.requests == []
+
+
+def downstream_failure() -> _DownstreamError:
+    # The shape ToolNext.call raises when the rest of the chain fails in the host.
+    return _DownstreamError(WorkerSdkError("tool.failed: app callback raised"), "continuation-1")
+
+
+class TestDownstreamErrors:
+    """Relay 1.0: errors from ToolNext must be re-raised unchanged, or they count as a plugin failure."""
+
+    async def test_passthrough_reraises_the_original_error(self, fake: FakeGateway) -> None:
+        _implementation, context = registered()
+        failure = downstream_failure()
+        next_call = MagicMock()
+        next_call.call = AsyncMock(side_effect=failure)
+        execute = callback(context, "register_tool_execution_intercept")
+
+        with pytest.raises(WorkerSdkError) as raised:
+            await execute(ToolExecutionContext(tool_name="other", args={}), next_call)
+
+        assert raised.value is failure
+        assert _sdk_error_to_worker(raised.value).downstream_continuation_id == "continuation-1"
+
+    async def test_payment_hook_failure_is_reraised_unchanged(self, fake: FakeGateway) -> None:
+        _implementation, context = registered()
+        failure = downstream_failure()
+        next_call = MagicMock()
+        next_call.call = AsyncMock(side_effect=failure)
+
+        with pytest.raises(WorkerSdkError) as raised:
+            await run_tool(context, next_call)
+
+        assert raised.value is failure
+        assert _sdk_error_to_worker(raised.value).downstream_continuation_id == "continuation-1"
+        # The app's callback failed, so the worker must not retry execute with no payment.
+        assert len(fake.execute_calls()) == 1
+
+    async def test_own_errors_are_reported_as_plugin_errors(self, fake: FakeGateway) -> None:
+        _implementation, context = registered()
+
+        with pytest.raises(BatchValidationError) as raised:
+            await run_tool(context, paying_next(), converted_args(amounts=["1", "2"]))
+
+        assert not _sdk_error_to_worker(raised.value).downstream_continuation_id
+
+
+def registered_without_url(config: dict[str, Any] | None = None) -> MagicMock:
+    context = MagicMock(spec=PluginContext)
+    context.runtime = MagicMock(spec=PluginRuntime)
+    SpraayBatchPlugin().register(context, config or {})
+    return context
+
+
+class TestGatewayUrl:
+    async def test_default_gateway_when_variable_is_unset(self, fake: FakeGateway, monkeypatch: Any) -> None:
+        monkeypatch.delenv("SPRAAY_GATEWAY_URL", raising=False)
+
+        await run_tool(registered_without_url(), paying_next())
+
+        assert {request.url.host for request in fake.requests} == {"gateway.spraay.app"}
+
+    async def test_forwarded_variable_overrides_the_default(self, fake: FakeGateway, monkeypatch: Any) -> None:
+        monkeypatch.setenv("SPRAAY_GATEWAY_URL", "https://forwarded.test")
+
+        await run_tool(registered_without_url(), paying_next())
+
+        assert {request.url.host for request in fake.requests} == {"forwarded.test"}
+
+    async def test_config_wins_over_the_variable(self, fake: FakeGateway, monkeypatch: Any) -> None:
+        monkeypatch.setenv("SPRAAY_GATEWAY_URL", "https://forwarded.test")
+
+        await run_tool(registered_without_url({"gateway_url": "https://configured.test"}), paying_next())
+
+        assert {request.url.host for request in fake.requests} == {"configured.test"}
+
+
+class TestIsolatedMode:
+    def test_entrypoint_imports_under_python_isolated_mode(self, tmp_path: Path) -> None:
+        # Verified Relay 1.0 workers start with `python -I`: no PYTHONPATH, cwd or user site.
+        script = (
+            "import sys, nemo_relay_spraay.worker as w, nemo_relay_plugin._protocol as p;"
+            "assert sys.flags.isolated == 1;"
+            "assert callable(w.main);"
+            "print(p.PACKAGE)"
+        )
+        env = {**os.environ, "PYTHONPATH": str(tmp_path / "nowhere")}
+        result = subprocess.run(
+            [sys.executable, "-I", "-c", script], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60
+        )
+
+        assert result.returncode == 0, result.stderr
+        assert result.stdout.strip() == "nvidia.nemo.relay.worker.v1"
+
+
+class TestManifestValidation:
+    REQUIRED = {
+        "plugin": {"id", "kind"},
+        "compat": {"relay", "worker_protocol"},
+        "defaults": {"enabled"},
+        "capabilities": {"items"},
+        "config_schema": {"path"},
+        "source": {"manifest_root", "artifact"},
+        "integrity": {"sha256"},
+        "load": {"runtime", "entrypoint"},
+    }
+
+    def test_declares_every_required_field(self) -> None:
+        manifest = TestManifest.manifest()
+
+        assert manifest["manifest_version"] == 1
+        for table, keys in self.REQUIRED.items():
+            assert keys <= set(manifest[table]), table
+        assert manifest["plugin"]["kind"] == "worker"
+        assert manifest["load"]["runtime"] == "python"
+        assert {"plugin_worker", "config_schema"} <= set(manifest["capabilities"]["items"])
+        assert (ROOT / manifest["source"]["artifact"]).is_file()
+        assert (ROOT / manifest["config_schema"]["path"]).is_file()
+
+    def test_relay_cli_accepts_the_manifest(self, tmp_path: Path) -> None:
+        cli = shutil.which("nemo-relay", path=str(Path(sys.executable).parent)) or shutil.which("nemo-relay")
+        if cli is None:
+            pytest.skip("nemo-relay CLI is not installed (example dependency group)")
+        version = subprocess.run([cli, "--version"], capture_output=True, text=True, timeout=60).stdout
+        if not version.startswith("nemo-relay 1."):
+            pytest.skip(f"needs a Relay 1.x CLI, found {version.strip()!r}")
+        # A throwaway config directory, so a developer's own plugins.toml cannot change the verdict.
+        env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path)}
+        result = subprocess.run(
+            [cli, "plugins", "validate", "--json", str(ROOT / "relay-plugin.toml")],
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        report = json.loads(result.stdout)["data"]
+
+        assert result.returncode == 0, result.stderr
+        assert report["resolved_plugin_id"] == PLUGIN_ID
+        assert report["kind"] == "worker"
+        assert report["policy_state"] == "valid"
+        assert report["integrity_state"] == "valid"
+        # The only remaining error is trust: an unsigned build needs an approved digest or a signature.
+        assert [error for error in report["errors"] if "integrity.signature" not in error] == []

@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nemo-relay-spraay"
-version = "1.0.0"
+version = "2.0.0"
 license = "Apache-2.0"
 description = "NeMo Relay gRPC worker plugin for Spraay batch payment transactions"
 readme = "README.md"

@@ -27,8 +27,13 @@ sys.modules["x402_callback"] = example
 SPEC.loader.exec_module(example)
 
 
+# The recorded option, with the Base fee address the live gateway quotes now.
+CURRENT_PAY_TO = "0x86e43BD1d94802bcF431707b67ff4c8F5B7267Ec"
+RETIRED_PAY_TO = "0xAd62f03C7514bb8c51f1eA70C2b75C37404695c8"
+
+
 def challenge_args(**option_overrides: Any) -> dict[str, Any]:
-    option = {**PROOF["challenge_paid"], **option_overrides}
+    option = {**PROOF["challenge_paid"], "payTo": CURRENT_PAY_TO, **option_overrides}
     body = {"x402Version": 2, "error": "Payment required", "accepts": [option]}
     return {example.CHALLENGE_ARG: {"url": "https://gateway.test", "accepts": [option], "body": body}}
 
@@ -48,7 +53,7 @@ async def test_signs_the_expected_fee_from_the_given_account() -> None:
     decoded = json.loads(base64.b64decode(value + "=" * (-len(value) % 4)))
     authorization = decoded["payload"]["authorization"]
     assert authorization["from"] == account.address
-    assert authorization["to"] == example.PAY_TO
+    assert authorization["to"] == example.PAY_TO == CURRENT_PAY_TO
     assert authorization["value"] == "20000"
 
 
@@ -59,6 +64,7 @@ async def test_signs_the_expected_fee_from_the_given_account() -> None:
         {"amount": "0"},
         {"amount": "nope"},
         {"payTo": "0x0000000000000000000000000000000000000001"},
+        {"payTo": RETIRED_PAY_TO},
         {"asset": "0x0000000000000000000000000000000000000002"},
         {"scheme": "upto"},
         {"network": "eip155:4663"},

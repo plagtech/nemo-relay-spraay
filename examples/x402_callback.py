@@ -56,7 +56,7 @@ BASE_RPC = "https://mainnet.base.org"
 # The only access fee this callback will pay. Anything else is declined before signing.
 PAY_NETWORK = "eip155:8453"
 PAY_ASSET = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
-PAY_TO = "0xAd62f03C7514bb8c51f1eA70C2b75C37404695c8"
+PAY_TO = "0x86e43BD1d94802bcF431707b67ff4c8F5B7267Ec"
 MAX_FEE_RAW = 20000
 
 # Without --pay no address is used for anything but the free checks.

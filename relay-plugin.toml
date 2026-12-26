@@ -24,6 +24,7 @@ manifest_root = "."
 artifact = "nemo_relay_spraay/worker.py"
 
 [integrity]
+signature = "nemo_relay_spraay/worker.py.sig"
 sha256 = "sha256:44140c6c474b39588f9a3dc8249af59970aa0753716e993f6f0c75f65b224adc"
 
 [load]

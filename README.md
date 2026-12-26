@@ -68,6 +68,19 @@ Installing from a `github:` source needs the GitHub CLI (`gh`) on PATH; Relay us
 the release assets. To install a downloaded archive instead, use `file:<path to archive>` as the
 source with the same `--print-sha256` and `--approve-sha256` steps.
 
+### Release public key
+
+The worker is signed with the release key, and Relay will not install a signed worker unless host
+policy trusts that key. Before installing, add this to your `plugins.toml`:
+
+```toml
+[plugins.policy.overrides."plagtech.spraay_batch"]
+trusted_public_keys = ["ed25519:/bvIHGe/15C4LT0cKF51jcAP75E+YErFsxWPJhCQuYQ="]
+```
+
+The same key is in [`keys/release-ed25519.pub`](keys/release-ed25519.pub). Relay uses it to check
+the signature in `nemo_relay_spraay/worker.py.sig` against `worker.py`.
+
 ### Windows setup
 
 - **`NEMO_RELAY_PYTHON`:** set it to the `python.exe` of a full CPython 3.11+ install. Relay

@@ -50,15 +50,13 @@ echo "ed25519:$(openssl pkey -in "$KEY" -pubout -outform DER | tail -c 32 | open
 cat keys/release-ed25519.pub
 ```
 
-The public key lives in `keys/release-ed25519.pub`. Add it to the README in the same commit as
-step 2. Users copy it into their host policy:
+The public key lives in `keys/release-ed25519.pub` and in the README's "Release public key"
+section. Users copy it into their host policy:
 
 ```toml
 [plugins.policy.overrides."plagtech.spraay_batch"]
+trusted_public_keys = ["ed25519:/bvIHGe/15C4LT0cKF51jcAP75E+YErFsxWPJhCQuYQ="]
 ```
-
-The snippet is incomplete until the key exists. Its one missing line is
-`trusted_public_keys = [...]`, holding the exact contents of `keys/release-ed25519.pub`.
 
 ### 2. Sign worker.py
 

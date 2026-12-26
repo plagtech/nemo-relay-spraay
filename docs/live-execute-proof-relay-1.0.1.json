@@ -1,0 +1,214 @@
+{
+  "captured_at": "2026-12-26T20:40:18.096301+00:00",
+  "path": "Relay Python SDK host -> gRPC -> worker -> gateway, with the host callback paying x402",
+  "result": {
+    "access_fee": {
+      "amount_raw": "20000",
+      "network": "eip155:8453",
+      "tx_hash": "0x5a857806f3337f85f50bb712b0165b4afb787dcacbd3c47a634566175f54c4cd"
+    },
+    "approval_required": {
+      "amount": "30090",
+      "amountFormatted": "0.03009",
+      "spender": "0x1646452F98E36A3c9Cfc3eDD8868221E207B5eEC",
+      "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+    },
+    "batch": {
+      "fee": "0.00009",
+      "feePercent": "0.3%",
+      "fee_raw": "90",
+      "recipientCount": 2,
+      "totalAmount": "0.03",
+      "totalWithFee": "0.03009",
+      "total_raw": "30000",
+      "total_with_fee_raw": "30090"
+    },
+    "chain": "base",
+    "contract": "0x1646452F98E36A3c9Cfc3eDD8868221E207B5eEC",
+    "estimated_gas_usd": 0.046,
+    "status": "unsigned",
+    "token": {
+      "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "decimals": 6,
+      "isETH": false,
+      "symbol": "USDC"
+    },
+    "transaction": {
+      "chainId": 8453,
+      "data": "0xfb83b683000000000000000000000000833589fcd6edb6e08f4c7c32d4f71b54bda0291300000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000002000000000000000000000000e0daa969c50ed9353bcdb9fd6a3b3ea510f567e30000000000000000000000000000000000000000000000000000000000002710000000000000000000000000000000000000000000000000000000000000dead0000000000000000000000000000000000000000000000000000000000004e20",
+      "gasLimit": "0x38270",
+      "to": "0x1646452F98E36A3c9Cfc3eDD8868221E207B5eEC",
+      "value": "0"
+    }
+  },
+  "events": [
+    {
+      "name": "spraay_build_batch",
+      "scope_category": "start",
+      "data": {
+        "amounts": [
+          "10000",
+          "20000"
+        ],
+        "amounts_human": [
+          "0.01",
+          "0.02"
+        ],
+        "chain": "base",
+        "decimals": 6,
+        "recipients": "[REDACTED]",
+        "sender": "[REDACTED]",
+        "token": "USDC"
+      },
+      "spraay_metadata": {
+        "spraay.amounts_human": [
+          "0.01",
+          "0.02"
+        ],
+        "spraay.amounts_raw": [
+          "10000",
+          "20000"
+        ],
+        "spraay.chain": "base",
+        "spraay.recipient_count": 2,
+        "spraay.token": "USDC",
+        "spraay.total_raw": "30000"
+      }
+    },
+    {
+      "name": "spraay_build_batch",
+      "scope_category": "end",
+      "data": {
+        "access_fee": {
+          "amount_raw": "20000",
+          "network": "eip155:8453",
+          "tx_hash": "0x5a857806f3337f85f50bb712b0165b4afb787dcacbd3c47a634566175f54c4cd"
+        },
+        "approval_required": {
+          "amount": "30090",
+          "amountFormatted": "0.03009",
+          "spender": "0x1646452F98E36A3c9Cfc3eDD8868221E207B5eEC",
+          "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+        },
+        "batch": {
+          "fee": "0.00009",
+          "feePercent": "0.3%",
+          "fee_raw": "90",
+          "recipientCount": 2,
+          "totalAmount": "0.03",
+          "totalWithFee": "0.03009",
+          "total_raw": "30000",
+          "total_with_fee_raw": "30090"
+        },
+        "chain": "base",
+        "contract": "0x1646452F98E36A3c9Cfc3eDD8868221E207B5eEC",
+        "estimated_gas_usd": 0.046,
+        "status": "unsigned",
+        "token": {
+          "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "decimals": 6,
+          "isETH": false,
+          "symbol": "USDC"
+        },
+        "transaction": {
+          "chainId": 8453,
+          "data": "[REDACTED]",
+          "gasLimit": "0x38270",
+          "to": "0x1646452F98E36A3c9Cfc3eDD8868221E207B5eEC",
+          "value": "0"
+        }
+      },
+      "spraay_metadata": {
+        "spraay.access_fee_amount_raw": "20000",
+        "spraay.access_fee_network": "eip155:8453",
+        "spraay.access_fee_tx_hash": "0x5a857806f3337f85f50bb712b0165b4afb787dcacbd3c47a634566175f54c4cd",
+        "spraay.chain": "base",
+        "spraay.protocol_fee_human": "0.00009",
+        "spraay.protocol_fee_raw": "90",
+        "spraay.recipient_count": 2,
+        "spraay.status": "unsigned",
+        "spraay.total_human": "0.03",
+        "spraay.total_raw": "30000"
+      }
+    },
+    {
+      "name": "spraay.batch.built",
+      "scope_category": null,
+      "data": {
+        "spraay.access_fee_amount_raw": "20000",
+        "spraay.access_fee_network": "eip155:8453",
+        "spraay.access_fee_tx_hash": "0x5a857806f3337f85f50bb712b0165b4afb787dcacbd3c47a634566175f54c4cd",
+        "spraay.chain": "base",
+        "spraay.protocol_fee_human": "0.00009",
+        "spraay.protocol_fee_raw": "90",
+        "spraay.recipient_count": 2,
+        "spraay.status": "unsigned",
+        "spraay.total_human": "0.03",
+        "spraay.total_raw": "30000"
+      },
+      "spraay_metadata": {}
+    }
+  ],
+  "usdc_raw_before": 4839031,
+  "usdc_raw_after": 4819031,
+  "payment_header_in_events": false,
+  "wallet_address_in_events": false,
+  "signed_or_broadcast_batch_tx": false,
+  "added_after_capture": "payment, receipt_check and versions were added after the run: payment and receipt_check from eth_getTransactionReceipt, eth_getBlockByNumber and USDC balanceOf at the receipt block; versions from uv.lock at commit e9437d6 (host) and the worker's Relay-managed environment.",
+  "payment": {
+    "payer": "0xe0DAa969c50ed9353bCDB9Fd6A3B3EA510F567E3",
+    "pay_to": "0x86e43BD1d94802bcF431707b67ff4c8F5B7267Ec",
+    "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "network": "eip155:8453",
+    "scheme": "exact",
+    "amount_raw": "20000",
+    "tx_hash": "0x5a857806f3337f85f50bb712b0165b4afb787dcacbd3c47a634566175f54c4cd"
+  },
+  "receipt_check": {
+    "rpc": "https://mainnet.base.org",
+    "status": "0x1",
+    "block_number": 75636215,
+    "block_hash": "0xb80092c00de0f89e56943cbe701b63430de4bbb2596410a9255de1d547044556",
+    "block_hash_matches_receipt": true,
+    "tx_from_facilitator": "0x68efafe862d89ce66dd3d7b07d5a3747a0871164",
+    "tx_to": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+    "usdc_transfer_logs": [
+      {
+        "from": "0xe0daa969c50ed9353bcdb9fd6a3b3ea510f567e3",
+        "to": "0x86e43bd1d94802bcf431707b67ff4c8f5b7267ec",
+        "value": 20000
+      }
+    ],
+    "usdc_balance_raw": {
+      "payer": {
+        "block_75636214": 4839031,
+        "block_75636215": 4819031,
+        "delta": -20000
+      },
+      "pay_to": {
+        "block_75636214": 6110665,
+        "block_75636215": 6130665,
+        "delta": 20000
+      }
+    }
+  },
+  "versions": {
+    "host": {
+      "nemo-relay": "1.0.1",
+      "nemo-relay-plugin": "1.0.1",
+      "x402": "2.27.0",
+      "httpx": "0.28.1",
+      "eth-account": "0.14.0",
+      "grpcio": "1.86.1"
+    },
+    "worker_managed_env": {
+      "python": "3.14.7",
+      "nemo-relay-spraay": "1.0.0",
+      "nemo-relay-plugin": "1.0.1",
+      "httpx": "0.29.0",
+      "grpcio": "1.86.1"
+    },
+    "worker_protocol": "nvidia.nemo.relay.worker.v1 (declared in relay-plugin.toml)",
+    "os": "windows-x86_64"
+  }
+}

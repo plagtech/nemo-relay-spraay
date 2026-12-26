@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import os
@@ -812,5 +813,16 @@ class TestManifestValidation:
         assert report["kind"] == "worker"
         assert report["policy_state"] == "valid"
         assert report["integrity_state"] == "valid"
-        # The only remaining error is trust: an unsigned build needs an approved digest or a signature.
-        assert [error for error in report["errors"] if "integrity.signature" not in error] == []
+        # The only remaining error is trust, because the throwaway config trusts no key and approves
+        # no digest. Unsigned, Relay asks for integrity.signature; signed, for trusted_public_keys.
+        signed = TestManifest.manifest()["integrity"].get("signature") is not None
+        trust = "no trusted_public_keys" if signed else "integrity.signature"
+        assert [error for error in report["errors"] if trust not in error] == []
+
+    def test_a_declared_signature_file_is_shipped(self) -> None:
+        signature = TestManifest.manifest()["integrity"].get("signature")
+        if signature is None:
+            pytest.skip("worker not signed yet; RELEASE.md step 2 adds integrity.signature")
+        text = (ROOT / signature).read_text(encoding="ascii").strip()
+        # Relay reads base64 of the 64-byte Ed25519 signature, with an optional "ed25519:" prefix.
+        assert len(base64.b64decode(text.removeprefix("ed25519:"), validate=True)) == 64

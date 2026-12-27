@@ -172,6 +172,8 @@ In a throwaway Relay config whose `plugins.toml` trusts `keys/release-ed25519.pu
 the release without `--approve-sha256`. This is the signed path, and it needs `gh` on PATH:
 
 ```bash
+# gh also reads XDG_CONFIG_HOME, so pin it to its existing login first.
+export GH_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/gh"   # Windows (Git Bash): "$APPDATA/GitHub CLI"
 export XDG_CONFIG_HOME="$(mktemp -d)"      # on Windows, a short directory such as C:/nr-check
 mkdir -p "$XDG_CONFIG_HOME/nemo-relay"
 printf '[plugins.policy.overrides."plagtech.spraay_batch"]\ntrusted_public_keys = ["%s"]\n' \
@@ -184,5 +186,15 @@ nemo-relay plugins validate --json plagtech.spraay_batch    # authenticity_state
 `plugins validate` exits 0 even when signature verification fails, so read `valid` and
 `authenticity_state` in the JSON rather than relying on the exit code.
 
-Before this release, the signed `github:` path had not been run against a real release. Steps
-1–5 were rehearsed with a throwaway key on a local clone.
+Set `GH_CONFIG_DIR` before changing `XDG_CONFIG_HOME`. `gh` keeps its login under
+`$XDG_CONFIG_HOME/gh` when that variable is set, so pointing it at a throwaway directory hides the
+login. Relay's `github:` install then fails before downloading anything, with `GitHub CLI failed:
+To get started with GitHub CLI, please run: gh auth login`. `GH_CONFIG_DIR` only tells `gh` where
+its existing config is; Relay's own config still goes to the throwaway directory.
+
+Steps 1–5 were rehearsed with a throwaway key on a local clone. The signed `github:` install path
+was first run against the published release `nemo-relay-spraay-2.0.0` on Windows x86_64 and passed:
+`valid` was `true` and `authenticity_state` was `valid`. The same install on a host that trusts no
+key was refused with `archive signature check failed: ... no trusted_public_keys are configured in
+host policy`. The Windows `GH_CONFIG_DIR` line above was tested; the Linux and macOS line is
+untested.
